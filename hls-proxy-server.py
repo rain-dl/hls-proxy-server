@@ -384,6 +384,23 @@ class HLSProxyHTTPRequestHandler(SimpleHTTPRequestHandler):
                 self.wfile.write(content)
             return
 
+        if self.path.startswith('/redirect/'):
+            url = self.path[10:]
+            hash = self.get_url_hash(url)
+            url, params = self.extract_url_and_parameters(url)
+
+            desired_resolution = int(params.get('sr', 0))
+            stream_uri = hls_downloader.get_stream_uri(url, None, None, desired_resolution)
+
+            self.send_response(301)
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Access-Control-Allow-Methods', 'GET')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, Content-Length, Authorization')
+            redirect_url = stream_uri
+            self.send_header('Location', redirect_url)
+            self.end_headers()
+            return
+
         if self.path.startswith('/proxy/'):
             url = self.path[7:]
             hash = self.get_url_hash(url)
